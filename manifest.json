@@ -11,6 +11,18 @@
   "action": {
     "default_popup": "index.html"
   },
+  "{{chrome}}.side_panel": {
+    "default_path": "expanded.html"
+  },
+  "{{firefox}}.sidebar_action": {
+    "default_panel": "expanded.html",
+    "default_title": "TabLoop Expanded",
+    "default_icon": {
+      "16": "icon-16.png",
+      "48": "icon-48.png",
+      "128": "icon-128.png"
+    }
+  },
   "options_ui": {
     "page": "src/options.html",
     "open_in_tab": true
@@ -26,7 +38,8 @@
   "permissions": [
     "storage",
     "tabs",
-    "{{chrome}}.favicon"
+    "{{chrome}}.favicon",
+    "{{chrome}}.sidePanel"
   ],
   "{{chrome}}.web_accessible_resources": [
     {

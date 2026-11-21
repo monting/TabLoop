@@ -27,7 +27,17 @@ interface ExpandedState {
 
 let currentState: ExpandedState | null = null;
 let escapeHatchClicked = false;
+let isSidebarMode = false;
 let activeView: 'grouped' | 'ungrouped' = (localStorage.getItem('stale_view_pref') as 'grouped' | 'ungrouped') || 'grouped';
+
+async function detectSidebarMode(): Promise<boolean> {
+  try {
+    const currentTab = await chrome.tabs.getCurrent();
+    return currentTab == null;
+  } catch {
+    return false;
+  }
+}
 
 const FALLBACK_FAVICON =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="rgba(255,255,255,0.6)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
@@ -214,8 +224,16 @@ function initSkeleton(): void {
     <div class="escape-hatch-container"></div>
     <div class="header">
       <h1>TabLoop Expanded</h1>
-      <div style="display: flex; gap: 12px; align-items: center;">
+      <div class="header-actions" style="display: flex; gap: 12px; align-items: center;">
         <div class="escape-container"></div>
+        <button class="open-in-tab-btn" data-act="open-in-tab" title="Open in new tab" aria-label="Open in new tab">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+            <polyline points="15 3 21 3 21 9"></polyline>
+            <line x1="10" y1="14" x2="21" y2="3"></line>
+          </svg>
+          <span>Open in tab</span>
+        </button>
         <button class="link settings" data-act="settings" title="Settings" aria-label="Settings" style="padding-left: 0; display: flex; align-items: center; justify-content: center;">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transition: transform 0.3s ease-out;">
             <circle cx="12" cy="12" r="3"></circle>
@@ -462,6 +480,13 @@ app.addEventListener('click', async (e) => {
       break;
     }
 
+    case 'open-in-tab':
+      await chrome.tabs.create({ url: chrome.runtime.getURL('expanded.html') });
+      if (isSidebarMode) {
+        window.close();
+      }
+      break;
+
     case 'settings':
       chrome.runtime.openOptionsPage();
       break;
@@ -551,13 +576,25 @@ app.addEventListener('click', async (e) => {
   }
 });
 
-// Watch for tab additions/removals/updates to keep the page live
+// Watch for tab and storage changes to keep the page/sidebar live
 chrome.tabs.onCreated.addListener(() => void refresh());
 chrome.tabs.onRemoved.addListener(() => void refresh());
+chrome.tabs.onActivated.addListener(() => void refresh());
 chrome.tabs.onUpdated.addListener((_id, changeInfo) => {
-  if (changeInfo.url !== undefined || changeInfo.title !== undefined) {
+  if (
+    changeInfo.url !== undefined ||
+    changeInfo.title !== undefined ||
+    changeInfo.pinned !== undefined
+  ) {
     void refresh();
   }
 });
+chrome.storage.onChanged.addListener(() => void refresh());
 
-refresh();
+async function init(): Promise<void> {
+  isSidebarMode = await detectSidebarMode();
+  document.body.classList.toggle('sidebar-mode', isSidebarMode);
+  await refresh();
+}
+
+void init();

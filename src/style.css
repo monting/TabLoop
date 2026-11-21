@@ -760,3 +760,248 @@ body.expanded-page .stash-list {
     background: rgba(255, 255, 255, 0.08);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
 }
+
+/* Open in new tab button (only shown in sidebar mode) */
+.open-in-tab-btn {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--font-family);
+    font-size: 11px;
+    font-weight: 600;
+    color: #93c5fd;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    border-radius: 6px;
+    padding: 4px 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition:
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.open-in-tab-btn:hover {
+    background: rgba(59, 130, 246, 0.25);
+    border-color: rgba(59, 130, 246, 0.45);
+    color: #dbeafe;
+}
+
+body.expanded-page.sidebar-mode .open-in-tab-btn {
+    display: inline-flex;
+}
+
+/* Sidebar Mode Layout */
+body.expanded-page.sidebar-mode {
+    height: 100vh;
+    overflow: hidden;
+}
+
+body.expanded-page.sidebar-mode #app {
+    width: 100%;
+    max-width: 100%;
+    height: 100%;
+    padding: 12px;
+    gap: 10px;
+    overflow: hidden;
+}
+
+body.expanded-page.sidebar-mode .header {
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+body.expanded-page.sidebar-mode .header h1 {
+    font-size: 16px;
+}
+
+body.expanded-page.sidebar-mode .header-actions {
+    gap: 6px !important;
+    flex-wrap: wrap;
+}
+
+body.expanded-page.sidebar-mode .open-in-tab-btn {
+    font-size: 11px;
+    padding: 3px 7px;
+}
+
+body.expanded-page.sidebar-mode .escape-btn {
+    font-size: 10.5px;
+    padding: 3px 7px;
+}
+
+body.expanded-page.sidebar-mode .expanded-grid {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+}
+
+body.expanded-page.sidebar-mode .stale-column,
+body.expanded-page.sidebar-mode .stash-column {
+    display: contents;
+}
+
+body.expanded-page.sidebar-mode .card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+}
+
+body.expanded-page.sidebar-mode .card.meter {
+    order: 1;
+    flex-shrink: 0;
+    padding: 10px 14px;
+}
+
+body.expanded-page.sidebar-mode .meter .cur {
+    font-size: 32px;
+}
+
+body.expanded-page.sidebar-mode .meter .slash,
+body.expanded-page.sidebar-mode .meter .max {
+    font-size: 20px;
+}
+
+body.expanded-page.sidebar-mode .meter .bar {
+    height: 6px;
+    margin: 8px 0 6px;
+}
+
+body.expanded-page.sidebar-mode .meter .hint {
+    font-size: 12px;
+}
+
+body.expanded-page.sidebar-mode .card.resurface-queue {
+    order: 2;
+    flex: 1.3 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+body.expanded-page.sidebar-mode .card.stash {
+    order: 3;
+    flex: 1 1 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+body.expanded-page.sidebar-mode .resurface-head {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+body.expanded-page.sidebar-mode .stale-view-toggle {
+    display: flex;
+    width: 100%;
+}
+
+body.expanded-page.sidebar-mode .stale-view-toggle .toggle-btn {
+    flex: 1;
+    min-width: 0;
+    font-size: 11px;
+    padding: 4px 6px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.expanded-page.sidebar-mode .resurface-list {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    max-height: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+    gap: 6px;
+}
+
+body.expanded-page.sidebar-mode .window-group {
+    min-width: 0;
+    width: 100%;
+    margin-bottom: 10px;
+}
+
+body.expanded-page.sidebar-mode .window-tab-list {
+    min-width: 0;
+    width: 100%;
+    padding-left: 8px;
+    gap: 6px;
+}
+
+body.expanded-page.sidebar-mode .resurface-item {
+    min-width: 0;
+    max-width: 100%;
+    padding: 6px 8px;
+    gap: 6px;
+}
+
+body.expanded-page.sidebar-mode .resurface-item .favicon {
+    width: 16px;
+    height: 16px;
+}
+
+body.expanded-page.sidebar-mode .resurface-item .title {
+    font-size: 12.5px;
+    min-width: 0;
+    flex: 1;
+}
+
+body.expanded-page.sidebar-mode .time-badge {
+    width: 53px;
+    font-size: 11px;
+    padding: 2px 4px;
+}
+
+body.expanded-page.sidebar-mode .stash-head {
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+body.expanded-page.sidebar-mode .stash-list {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    max-height: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+body.expanded-page.sidebar-mode .stash-item {
+    min-width: 0;
+    max-width: 100%;
+    gap: 6px;
+    padding: 3px 2px 3px 0;
+}
+
+body.expanded-page.sidebar-mode .stash-item .restore {
+    font-size: 11px;
+    padding: 3px 8px;
+}
+
+body.expanded-page.sidebar-mode .stash-item .url {
+    font-size: 12.5px;
+    min-width: 0;
+    flex: 1;
+}
+
+@media (max-width: 760px) {
+    body.expanded-page:not(.sidebar-mode) .expanded-grid {
+        grid-template-columns: 1fr;
+    }
+}

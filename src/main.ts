@@ -27,6 +27,28 @@ interface PopupState {
   upcomingTabs: chrome.tabs.Tab[];
   times: TabTimes;
   syncActive: boolean;
+  currentWindowId: number | null;
+}
+
+interface FirefoxSidebarAction {
+  open?: () => Promise<void>;
+}
+
+function openExpandedSidebar(windowId: number | null): Promise<void> {
+  // Call sidePanel.open / sidebarAction.open synchronously inside the click
+  // handler (before any await) so Chrome and Firefox preserve the user gesture.
+  if (typeof chrome.sidePanel?.open === "function" && windowId != null) {
+    return chrome.sidePanel.open({ windowId });
+  }
+  const firefoxSidebar = (
+    globalThis as { browser?: { sidebarAction?: FirefoxSidebarAction } }
+  ).browser?.sidebarAction;
+  if (typeof firefoxSidebar?.open === "function") {
+    return firefoxSidebar.open();
+  }
+  return chrome.tabs
+    .create({ url: chrome.runtime.getURL("expanded.html") })
+    .then(() => undefined);
 }
 
 let currentState: PopupState | null = null;
@@ -45,13 +67,14 @@ function toTabInfo(tab: chrome.tabs.Tab): TabInfo | null {
 
 async function readState(): Promise<PopupState> {
   const settings = await loadSettings();
-  const [rawTabs, [active], sessionData, stash] = await Promise.all([
+  const [rawTabs, [active], sessionData, stash, currentWindow] = await Promise.all([
     chrome.tabs.query(
       settings.limitScope === "per-window" ? { currentWindow: true } : {},
     ),
     chrome.tabs.query({ active: true, currentWindow: true }),
     chrome.storage.session.get(["creation", "resurfaced", "lastAccessed"]),
     getStash(),
+    chrome.windows.getCurrent().catch(() => null),
   ]);
 
   const tabs = rawTabs.map(toTabInfo).filter((t): t is TabInfo => t !== null);
@@ -79,6 +102,7 @@ async function readState(): Promise<PopupState> {
     upcomingTabs,
     times,
     syncActive: settings.syncStash,
+    currentWindowId: currentWindow?.id ?? null,
   };
 }
 
@@ -114,7 +138,7 @@ function initSkeleton(): void {
     <div class="card resurface-queue">
       <div class="resurface-head">
         <span class="resurface-title">Stale Queue</span>
-        <button class="link" data-act="open-expanded" title="Open stale queue in a tab" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); padding: 0; display: flex; align-items: center; gap: 4px;">
+        <button class="link" data-act="open-expanded" title="Open expanded view in sidebar" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); padding: 0; display: flex; align-items: center; gap: 4px;">
           <span>Expand</span>
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -386,7 +410,7 @@ app.addEventListener("click", async (e) => {
       window.close();
       break;
     case "open-expanded":
-      await chrome.tabs.create({ url: chrome.runtime.getURL("expanded.html") });
+      await openExpandedSidebar(currentState?.currentWindowId ?? null);
       window.close();
       break;
     case "escape-tab":
