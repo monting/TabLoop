@@ -6,7 +6,7 @@ import {
   isOverLimit,
   selectOldestTab,
 } from "./tabs.ts";
-import { loadSettings } from "./settings.ts";
+import { loadSettings, MAX_TABS_KEY, migrateMaxTabsToLocal } from "./settings.ts";
 import * as state from "./state.ts";
 
 function toTabInfo(tab: chrome.tabs.Tab): TabInfo | null {
@@ -45,6 +45,7 @@ async function seedExistingTabs(): Promise<void> {
 
 chrome.runtime.onInstalled.addListener(() => {
   void seedExistingTabs();
+  void migrateMaxTabsToLocal();
 });
 chrome.runtime.onStartup.addListener(() => {
   void seedExistingTabs();
@@ -225,9 +226,12 @@ chrome.tabs.onUpdated.addListener((_tabId, changeInfo) => {
   }
 });
 
-// Refresh when settings change (maxTabs, excludePinned, etc.).
+// Refresh when settings change (maxTabs locally, excludePinned/limitScope in sync, etc.).
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "sync" && changes["settings"]) {
+  if (
+    (area === "sync" && changes["settings"]) ||
+    (area === "local" && changes[MAX_TABS_KEY])
+  ) {
     void updateBadge();
   }
 });

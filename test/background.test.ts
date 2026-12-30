@@ -1,6 +1,13 @@
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { getStash, setStash, STASH_KEY } from "../src/stash.ts";
+import {
+  DEFAULT_SETTINGS,
+  loadSettings,
+  MAX_TABS_KEY,
+  migrateMaxTabsToLocal,
+  saveSettings,
+} from "../src/settings.ts";
 
 // Define chrome mock listeners and storage
 const chromeListeners = {
@@ -1208,4 +1215,114 @@ test("onMessage invokes sendResponse for escape-hatch actions", async () => {
     objectResponse = res;
   });
   assert.deepEqual(objectResponse, { success: true });
+});
+
+test("saveSettings keeps maxTabs in storage.local and omits it from storage.sync", async () => {
+  const originalSyncSettings = mockStorage.sync.settings;
+  const originalLocalMaxTabs = mockStorage.local[MAX_TABS_KEY];
+  delete mockStorage.local[MAX_TABS_KEY];
+
+  try {
+    await saveSettings({
+      ...DEFAULT_SETTINGS,
+      maxTabs: 42,
+      limitScope: "per-window",
+    });
+
+    assert.equal(mockStorage.local[MAX_TABS_KEY], 42);
+    assert.equal("maxTabs" in mockStorage.sync.settings, false);
+    assert.equal(mockStorage.sync.settings.limitScope, "per-window");
+  } finally {
+    mockStorage.sync.settings = originalSyncSettings;
+    if (originalLocalMaxTabs === undefined) {
+      delete mockStorage.local[MAX_TABS_KEY];
+    } else {
+      mockStorage.local[MAX_TABS_KEY] = originalLocalMaxTabs;
+    }
+  }
+});
+
+test("loadSettings prefers local maxTabs, falls back to legacy sync maxTabs, then default", async () => {
+  const originalSyncSettings = mockStorage.sync.settings;
+  const originalLocalMaxTabs = mockStorage.local[MAX_TABS_KEY];
+
+  try {
+    // Local takes precedence over synced value (e.g. from another device on an older version)
+    mockStorage.sync.settings = { ...DEFAULT_SETTINGS, maxTabs: 80 };
+    mockStorage.local[MAX_TABS_KEY] = 15;
+    assert.equal((await loadSettings()).maxTabs, 15);
+
+    // Falls back to legacy synced value when local is not set yet
+    delete mockStorage.local[MAX_TABS_KEY];
+    assert.equal((await loadSettings()).maxTabs, 80);
+
+    // Falls back to default when neither is set
+    mockStorage.sync.settings = { limitScope: "global" };
+    assert.equal((await loadSettings()).maxTabs, DEFAULT_SETTINGS.maxTabs);
+  } finally {
+    mockStorage.sync.settings = originalSyncSettings;
+    if (originalLocalMaxTabs === undefined) {
+      delete mockStorage.local[MAX_TABS_KEY];
+    } else {
+      mockStorage.local[MAX_TABS_KEY] = originalLocalMaxTabs;
+    }
+  }
+});
+
+test("migrateMaxTabsToLocal copies legacy synced maxTabs only when local is unset", async () => {
+  const originalSyncSettings = mockStorage.sync.settings;
+  const originalLocalMaxTabs = mockStorage.local[MAX_TABS_KEY];
+
+  try {
+    mockStorage.sync.settings = { ...DEFAULT_SETTINGS, maxTabs: 33 };
+    delete mockStorage.local[MAX_TABS_KEY];
+    await migrateMaxTabsToLocal();
+    assert.equal(mockStorage.local[MAX_TABS_KEY], 33);
+
+    // Should not overwrite an existing local value
+    mockStorage.sync.settings = { ...DEFAULT_SETTINGS, maxTabs: 99 };
+    await migrateMaxTabsToLocal();
+    assert.equal(mockStorage.local[MAX_TABS_KEY], 33);
+  } finally {
+    mockStorage.sync.settings = originalSyncSettings;
+    if (originalLocalMaxTabs === undefined) {
+      delete mockStorage.local[MAX_TABS_KEY];
+    } else {
+      mockStorage.local[MAX_TABS_KEY] = originalLocalMaxTabs;
+    }
+  }
+});
+
+test("updateBadge refreshes when local maxTabs changes", async () => {
+  const originalSyncSettings = { ...mockStorage.sync.settings };
+  const originalLocalMaxTabs = mockStorage.local[MAX_TABS_KEY];
+  mockStorage.sync.settings = { ...DEFAULT_SETTINGS, limitScope: "global", excludePinned: true };
+  mockStorage.local[MAX_TABS_KEY] = 5; // 3 tabs from default mock query => 2 slots left
+
+  let badgeText = "";
+  let resolveBadge: (() => void) | null = null;
+  const badgePromise = new Promise<void>((resolve) => {
+    resolveBadge = resolve;
+  });
+
+  const originalSetBadgeText = global.chrome.action.setBadgeText;
+  global.chrome.action.setBadgeText = async (details: any) => {
+    badgeText = details.text;
+    if (resolveBadge) resolveBadge();
+  };
+
+  try {
+    const storageListener = chromeListeners.storageChanged[0];
+    storageListener({ [MAX_TABS_KEY]: { oldValue: 10, newValue: 5 } }, "local");
+    await badgePromise;
+    assert.equal(badgeText, "2");
+  } finally {
+    global.chrome.action.setBadgeText = originalSetBadgeText;
+    mockStorage.sync.settings = originalSyncSettings;
+    if (originalLocalMaxTabs === undefined) {
+      delete mockStorage.local[MAX_TABS_KEY];
+    } else {
+      mockStorage.local[MAX_TABS_KEY] = originalLocalMaxTabs;
+    }
+  }
 });
